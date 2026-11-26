@@ -13,7 +13,8 @@
 
   "//": "PL_TARGET_DENSITY_PCT - You can increase this if Global Placement fails with error GPL-0302.",
   "//": "Users have reported that values up to 80 worked well for them.",
-  "PL_TARGET_DENSITY_PCT": 60,
+  "//": "RO-PUF: 70 for 100 + 16 rings at 2x2 (placement utilisation ~74 %, hardened clean locally).",
+  "PL_TARGET_DENSITY_PCT": 70,
 
   "//": "CLOCK_PERIOD - Increase this in case you are getting setup time violations.",
   "//": "The value is in nanoseconds, so 20ns == 50MHz.",
@@ -32,6 +33,16 @@
   "CLOCK_PORT": "clk",
 
   "//": "Configuration docs: https://librelane.readthedocs.io/en/latest/reference/configuration.html",
+
+  "//": "RO-PUF: ring cells are sky130 cells (asic_cells.v), 2INV element (INV_a, INV_b -> mux2_1; add",
+  "//": "PUF_ASIC_EL_MUX for the single-mux2i element). PUF_N7 / PUF_N15 = ring-7 / ring-15 counts",
+  "//": "(2x2 limit: 120 + 16 routes only just, 125+ does not; see the PUF repo asic/README.md).",
+  "VERILOG_DEFINES": ["PUF_ASIC_SKY130", "PUF_N7=100", "PUF_N15=16"],
+
+  "//": "RO-PUF: the rings are combinational loops by design. No resizing / buffering inside a loop:",
+  "//": "ring nets n[k] and element nets a / b, instances u_gate.u_g and u_el.u_a / u_b / u_m. NOT the",
+  "//": "challenge bits (u_el.c, fanout ~117 per bit) or the enables (en): those need buffer trees.",
+  "RSZ_DONT_TOUCH_RX": ".*u_ring\\.(n.*|u_gate\\..*|g_el.*\\.u_el\\.(a|b|u_a|u_b|u_m))$",
 
   "//": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
   "//": "!!! DO NOT CHANGE ANYTHING BELOW THIS POINT !!!",

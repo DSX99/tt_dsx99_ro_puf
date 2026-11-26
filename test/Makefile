@@ -6,13 +6,23 @@ SIM ?= icarus
 FST ?= -fst # Use more efficient FST format
 TOPLEVEL_LANG ?= verilog
 SRC_DIR = $(PWD)/../src
-PROJECT_SOURCES = project.v
+# asic_ring.v (the real ring, a combinational loop of cells) is replaced in RTL simulation by the ring
+# model test/asic_ring_sim.v; asic_cells.v compiles behavioural (no PDK define) for the challenge buffers
+PROJECT_SOURCES = tt_um_dsx99_ro_puf.v asic_ctrl.v asic_uart.v asic_meas.v asic_counter.v asic_ring_array.v asic_cells.v
+
+# Ring counts (PUF_N7 / PUF_N15) come from src/config.json VERILOG_DEFINES, the same values the
+# hardening uses; test.py reads them from there too.
+PUF_DEFS := $(shell python3 -c "import json; print(' '.join('-D' + d for d in json.load(open('$(SRC_DIR)/config.json'))['VERILOG_DEFINES'] if d.startswith('PUF_N')))")
+
+# test.py skips the ring-running tests in gate-level simulation (zero-delay ring loops)
+export GATES
 
 ifneq ($(GATES),yes)
 
 # RTL simulation:
 SIM_BUILD				= sim_build/rtl
-VERILOG_SOURCES += $(addprefix $(SRC_DIR)/,$(PROJECT_SOURCES))
+VERILOG_SOURCES += $(addprefix $(SRC_DIR)/,$(PROJECT_SOURCES)) $(PWD)/asic_ring_sim.v
+COMPILE_ARGS    += $(PUF_DEFS) -I$(PWD) -Wno-timescale
 
 else
 
