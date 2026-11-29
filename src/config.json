@@ -13,15 +13,18 @@
 
   "//": "PL_TARGET_DENSITY_PCT - You can increase this if Global Placement fails with error GPL-0302.",
   "//": "Users have reported that values up to 80 worked well for them.",
-  "//": "RO-PUF: 70 for 100 + 16 rings at 2x2 (placement utilisation ~74 %, hardened clean locally).",
-  "PL_TARGET_DENSITY_PCT": 70,
+  "//": "RO-PUF: 70 for 100 + 16 rings at 2x2; 65 for 160 + 40 rings + TRNG + SPI at 3x2 (see the PUF repo asic/README.md).",
+  "PL_TARGET_DENSITY_PCT": 65,
 
   "//": "CLOCK_PERIOD - Increase this in case you are getting setup time violations.",
   "//": "The value is in nanoseconds, so 20ns == 50MHz.",
   "CLOCK_PERIOD": 20,
 
   "//": "Hold slack margin - Increase them in case you are getting hold violations.",
-  "PL_RESIZER_HOLD_SLACK_MARGIN": 0.1,
+  "//": "RO-PUF: 0.05 after placement (= the GRT margin). At 0.1 the resizer adds ~570 hold buffers, all in the",
+  "//": "logic corner next to the pins, and detailed routing never converges; at 0.05 ~255 and it routes in minutes.",
+  "//": "Sign-off still checks hold at every corner with no margin.",
+  "PL_RESIZER_HOLD_SLACK_MARGIN": 0.05,
   "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.05,
 
   "//": "RUN_LINTER, LINTER_INCLUDE_PDK_MODELS - Disabling the linter is not recommended!",
@@ -37,12 +40,14 @@
   "//": "RO-PUF: ring cells are sky130 cells (asic_cells.v), 2INV element (INV_a, INV_b -> mux2_1; add",
   "//": "PUF_ASIC_EL_MUX for the single-mux2i element). PUF_N7 / PUF_N15 = ring-7 / ring-15 counts",
   "//": "(2x2 limit: 120 + 16 routes only just, 125+ does not; see the PUF repo asic/README.md).",
-  "VERILOG_DEFINES": ["PUF_ASIC_SKY130", "PUF_N7=100", "PUF_N15=16"],
+  "//": "PUF_SPI_FD = SPI response FIFO words, PUF_NTERO = TERO instances (asic_tsrc.v).",
+  "VERILOG_DEFINES": ["PUF_ASIC_SKY130", "PUF_N7=160", "PUF_N15=40", "PUF_SPI_FD=2", "PUF_NTERO=4"],
 
-  "//": "RO-PUF: the rings are combinational loops by design. No resizing / buffering inside a loop:",
-  "//": "ring nets n[k] and element nets a / b, instances u_gate.u_g and u_el.u_a / u_b / u_m. NOT the",
-  "//": "challenge bits (u_el.c, fanout ~117 per bit) or the enables (en): those need buffer trees.",
-  "RSZ_DONT_TOUCH_RX": ".*u_ring\\.(n.*|u_gate\\..*|g_el.*\\.u_el\\.(a|b|u_a|u_b|u_m))$",
+  "//": "RO-PUF: the rings and the TRNG loops (asic_loops.v) are combinational loops by design, all",
+  "//": "instantiated as u_ring. No resizing / buffering inside a loop: loop nets n* (n, nd, na, nb),",
+  "//": "element nets a / b, instances u_gate*.u_g and u_el.u_a / u_b / u_m. NOT the challenge bits",
+  "//": "(u_el.c, fanout ~117 per bit) or the enables (en): those need buffer trees.",
+  "RSZ_DONT_TOUCH_RX": ".*u_ring\\.(n.*|u_gate.*|g_el.*\\.u_el\\.(a|b|u_a|u_b|u_m))$",
 
   "//": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
   "//": "!!! DO NOT CHANGE ANYTHING BELOW THIS POINT !!!",

@@ -97,3 +97,77 @@ module asic_buf_el (
 endmodule
 
 `default_nettype wire
+
+// ---- TRNG loop elements (asic_loops.v). Names follow the ring elements so the same
+// RSZ_DONT_TOUCH_RX pattern covers them: instance u_m / u_a / u_b, internal nets a / b. ----
+//
+// asic_inv_el:  plain inverter stage (inv_1) of the TRNG ring oscillators.
+// asic_dly_el:  non-inverting delay stage (buf_1): the ES-TRNG tapped delay line.
+// asic_skip_el: non-inverting, selectable length: c = 0 → i straight through the mux, c = 1 → two
+//               inverters first (+2 inverter delays). MRO feedback switch, TERO coarse tuning.
+// asic_nand_el: o = ~(i & en). TERO branch head (en = CTR).
+
+`default_nettype none
+
+module asic_inv_el (
+  input  wire i,
+  output wire o
+);
+`ifdef PUF_ASIC_SKY130
+  (* keep *) sky130_fd_sc_hd__inv_1 u_m (.A(i), .Y(o));
+`elsif PUF_ASIC_GF180
+  (* keep *) gf180mcu_fd_sc_mcu7t5v0__inv_1 u_m (.I(i), .ZN(o));
+`else
+  assign o = ~i;
+`endif
+endmodule
+
+module asic_dly_el (
+  input  wire i,
+  output wire o
+);
+`ifdef PUF_ASIC_SKY130
+  (* keep *) sky130_fd_sc_hd__buf_1 u_m (.A(i), .X(o));
+`elsif PUF_ASIC_GF180
+  (* keep *) gf180mcu_fd_sc_mcu7t5v0__buf_1 u_m (.I(i), .Z(o));
+`else
+  assign o = i;
+`endif
+endmodule
+
+module asic_skip_el (
+  input  wire i,
+  input  wire c,
+  output wire o
+);
+  wire a, b;
+`ifdef PUF_ASIC_SKY130
+  (* keep *) sky130_fd_sc_hd__inv_1  u_a (.A(i), .Y(a));
+  (* keep *) sky130_fd_sc_hd__inv_1  u_b (.A(a), .Y(b));
+  (* keep *) sky130_fd_sc_hd__mux2_1 u_m (.A0(i), .A1(b), .S(c), .X(o));
+`elsif PUF_ASIC_GF180
+  (* keep *) gf180mcu_fd_sc_mcu7t5v0__inv_1  u_a (.I(i), .ZN(a));
+  (* keep *) gf180mcu_fd_sc_mcu7t5v0__inv_1  u_b (.I(a), .ZN(b));
+  (* keep *) gf180mcu_fd_sc_mcu7t5v0__mux2_2 u_m (.I0(i), .I1(b), .S(c), .Z(o));
+`else
+  assign a = ~i;
+  assign b = ~a;
+  assign o = c ? b : i;
+`endif
+endmodule
+
+module asic_nand_el (
+  input  wire i,
+  input  wire en,
+  output wire o
+);
+`ifdef PUF_ASIC_SKY130
+  (* keep *) sky130_fd_sc_hd__nand2_1 u_g (.A(i), .B(en), .Y(o));
+`elsif PUF_ASIC_GF180
+  (* keep *) gf180mcu_fd_sc_mcu7t5v0__nand2_1 u_g (.A1(i), .A2(en), .ZN(o));
+`else
+  assign o = ~(i & en);
+`endif
+endmodule
+
+`default_nettype wire
